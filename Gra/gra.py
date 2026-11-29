@@ -1,11 +1,17 @@
 # ====== KONFIGURACJA ======
-ADRES_API = "TWOJ_ADRES_API"   
-KANAL = 67                     
-LICZBA_RUND = 5                
+KANAL = 67                     # radio.setGroup(67) - wg wytycznych
+LICZBA_RUND = 5                # ile rund sklada sie na gre
 
 radio.set_group(KANAL)
 
 # ====== POMOCNICZE ======
+def zpad(id_liczba):
+    # id jako TEKST, np. 7 -> "007"
+    tekst = convert_to_text(id_liczba)
+    while len(tekst) < 3:
+        tekst = "0" + tekst
+    return tekst
+
 def czekaj_na_puszczenie():
     # czekamy, az gracz pusci przycisk (zeby klikniecie nie liczilo sie podwojnie)
     while input.button_is_pressed(Button.A) or input.button_is_pressed(Button.B):
@@ -33,23 +39,25 @@ def graj_runde():
 
 # ====== GRA (start przyciskiem A) ======
 def on_button_a():
-    id_gry = Math.random_range(1, 1000)    # losowe ID od 1 do 1000
+    id_gry = zpad(Math.random_range(1, 1000))   # id jako tekst, np. "007"
     wynik = 0
     basic.show_string("START!")
     for i in range(LICZBA_RUND):
         basic.clear_screen()
         basic.pause(800)
         wynik = wynik + graj_runde()
-        basic.show_number(wynik)           # wynik czesciowy
-    # ---- KONIEC GRY: WYSYLKA NA KANAL 67 ----
+        basic.show_number(wynik)                # wynik czesciowy
+    # ---- KONIEC GRY: JEDNA WYSYLKA ----
     basic.show_string("Koniec")
-    wiadomosc = ("id:" + convert_to_text(id_gry) +
-                 ";wynik:" + convert_to_text(wynik) +
-                 ";adresAPI:" + ADRES_API)
-    radio.send_string(wiadomosc)
-    basic.show_icon(IconNames.YES)
+    wiadomosc = id_gry + "|" + convert_to_text(wynik)
+    # sprawdzenie limitu 19 znakow przed wyslaniem
+    if len(wiadomosc) <= 19:
+        radio.send_string(wiadomosc)
+        basic.show_string(wiadomosc)            # pokaz wyslana wiadomosc
+        basic.show_icon(IconNames.YES)
+    else:
+        basic.show_string("ZA DLUGIE")
     basic.pause(1000)
-    basic.show_string("Wyslano")
     basic.clear_screen()
 
 input.on_button_pressed(Button.A, on_button_a)
